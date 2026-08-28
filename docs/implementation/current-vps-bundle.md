@@ -396,11 +396,16 @@ Use:
 ```
 
 Daily renewal is automatic (`certbot renew` via the timer above). As a
-self-healing backstop, the admin workstation runs
-`deploy/issue-theau-net-services-certificate.sh` every 2 months via cron
-(1st of odd months, 04:00). The script uses `--keep-until-expiring`, so it is
-a no-op while the cert is valid and only reissues when names change or expiry
-is near.
+self-healing backstop, the VPS also runs a bimonthly reissue job:
+`theau-vps-cert-reissue.timer` → `theau-vps-cert-reissue.service` (1st of odd
+months, 04:00 ± 30 min). The service runs certbot with the pinned 13-domain
+list and `--keep-until-expiring`, so it is a no-op while the cert is valid and
+only reissues when names change or expiry is near; on success it reloads
+nginx.
+
+These two units currently live directly in `/etc/systemd/system` on the VPS
+(created 2026-08-28). TODO: move them into `packages/bundle/default.nix` on
+the next clean bundle rebuild so they are declaratively managed.
 
 ### LLDAP And Authelia
 
