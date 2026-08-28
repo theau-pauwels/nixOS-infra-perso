@@ -104,11 +104,12 @@ infrastructure deployment commands unless you intend to mutate the live VPS.
 - MusicSeerr on `127.0.0.1:5056` (music request UI, connects Lidarr + Navidrome)
 - Seerr on `127.0.0.1:5055`
 - public vhosts for `authelia.theau.net`, `coolify.theau.net`,
-  `file.theau.net`, `jellyfin.theau.net`, `joal.theau.net`,
-  `lidarr.theau.net`, `music.theau.net`, `musicseerr.theau.net`,
-  `prowlarr.theau.net`, `qbit.theau.net`, `radarr.theau.net`,
-  `seer.theau.net`, `sonarr.theau.net`, `users.theau.net`,
-  and `wg.theau.net`
+  `file.theau.net`, `joal.theau.net`, `lidarr.theau.net`,
+  `music.theau.net`, `musicseerr.theau.net`, `prowlarr.theau.net`,
+  `radarr.theau.net`, `seer.theau.net`, `sonarr.theau.net`,
+  `users.theau.net`, and `wg.theau.net`
+  (`jellyfin.theau.net` and `qbit.theau.net` are served by the Kot-side nginx
+  with separate certificates, not by this VPS)
 - Authelia group policies backed by LLDAP (`wg-admin` for WGDashboard,
   `paas-admins` for Coolify, `admins`/`media-admins`/`media-users` for
   qBittorrent/Jellyfin/Seerr/FileBrowser, `admins` for administration)
@@ -121,7 +122,8 @@ infrastructure deployment commands unless you intend to mutate the live VPS.
 - a default Nginx vhost returning 404 for unlisted hostnames
 - nftables firewall
 - iperf3
-- certbot renewal timer
+- certbot renewal timer (daily) plus a bimonthly `theau-net-services`
+  reissue backstop (`theau-vps-cert-reissue.timer` on the VPS)
 
 ## Disabled NixOS service modules
 
@@ -301,32 +303,45 @@ Current production status:
 - `theau-vps.duckdns.org` now resolves to `82.165.20.195`
 - Nginx redirects HTTP to HTTPS
 - Let's Encrypt is active for `theau-vps.duckdns.org`
-- the DuckDNS certificate expires on `2026-07-05`
+- the DuckDNS certificate is renewed automatically (currently valid until
+  `2026-11-04`)
 
 ## theau.net service domains
 
-The VPS bundle expects these DNS records before issuing the service
-certificate:
+The `theau-net-services` certificate covers the domains served by the VPS.
+Every name in it must resolve to `82.165.20.195`, otherwise the HTTP-01
+challenge fails and the whole cert stops renewing. Current DNS records:
 
 ```text
-authelia.theau.net A 82.165.20.195
-coolify.theau.net  A 82.165.20.195
-jellyfin.theau.net A 82.165.20.195
-prowlarr.theau.net A 82.165.20.195
-qbit.theau.net     A 82.165.20.195
-seer.theau.net     A 82.165.20.195
-users.theau.net    A 82.165.20.195
-wg.theau.net       A 82.165.20.195
+authelia.theau.net  A 82.165.20.195
+coolify.theau.net   A 82.165.20.195
+file.theau.net      A 82.165.20.195
+joal.theau.net      A 82.165.20.195
+lidarr.theau.net    A 82.165.20.195
+music.theau.net     A 82.165.20.195
+musicseerr.theau.net A 82.165.20.195
+prowlarr.theau.net  A 82.165.20.195
+radarr.theau.net    A 82.165.20.195
+seer.theau.net      A 82.165.20.195
+sonarr.theau.net    A 82.165.20.195
+users.theau.net     A 82.165.20.195
+wg.theau.net        A 82.165.20.195
+
+jellyfin.theau.net  A 193.190.211.21   # Kot site, own cert, Kot nginx
+qbit.theau.net      A 193.190.211.21   # Kot site, own cert, Kot nginx
 ```
 
-After DNS is live:
+To issue or update the VPS certificate:
 
 ```bash
 cd /home/theau/Documents/vscode/NixOS-migration
 ./deploy/issue-theau-net-services-certificate.sh
-export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
-./deploy/push-generation.sh
 ```
+
+Renewal is automatic on the VPS (daily `certbot renew` timer). A bimonthly
+reissue backstop (`theau-vps-cert-reissue.timer`, 1st of odd months) keeps the
+cert in sync with the pinned domain list. If a domain moves off the VPS,
+remove it from the SAN list and reissue the same day.
 
 LLDAP and Authelia bootstrap credentials are generated on IONOS-VPS2 at:
 
@@ -351,12 +366,15 @@ Current deployed edge behavior:
 - `https://users.theau.net/` redirects to Authelia, then shows the LLDAP UI
   login.
 - `https://coolify.theau.net/`, `https://wg.theau.net/`,
-  `https://jellyfin.theau.net/`, `https://prowlarr.theau.net/`,
-  `https://qbit.theau.net/`, and `https://seer.theau.net/` redirect to Authelia
-  before reaching their upstream apps.
+  `https://prowlarr.theau.net/`, `https://seer.theau.net/` and the
+  `sonarr`/`radarr`/`lidarr`/`music`/`musicseerr`/`joal`/`file` vhosts
+  redirect to Authelia before reaching their upstream apps.
+- `https://jellyfin.theau.net/` and `https://qbit.theau.net/` are served by
+  the Kot-side nginx with their own certificates (no Authelia).
 - undeclared HTTPS hostnames return `404`.
 
-The `theau-net-services` certificate is expanded as service domains are added.
+The `theau-net-services` certificate is updated (expanded or shrunk) whenever
+service domains are added or removed.
 
 ## RustDesk OSS
 
@@ -456,6 +474,11 @@ cd /home/theau/Documents/vscode/NixOS-migration
 ```
 
 ## Jellyfin VM seedbox
+
+> **Legacy section.** The declarative replacement is `seedbox-kot` (NixOS,
+> qBittorrent + gluetun with AirVPN egress) — see
+> `docs/implementation/jellyfin-kot-seedbox.md`. The compose stack below
+> documents the old imperative VM.
 
 The Jellyfin VM stack lives on `jellyfin_kot` under `/opt/seedbox`.
 
