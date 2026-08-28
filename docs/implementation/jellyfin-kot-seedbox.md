@@ -11,7 +11,7 @@ Current deployed VMs on the `10.224.20.0/24` subnet (DHCP-managed):
 | VM | LAN IP | WireGuard IP | Role |
 |---|---|---|---|
 | `jellyfin-kot` | `10.224.20.21` | `10.8.0.21/32` | Jellyfin media server |
-| `seedbox-kot` | `10.224.20.22` | `10.8.0.22/32` (gluetun) | qBittorrent + gluetun + Filebrowser |
+| `seedbox-kot` | `10.224.20.22` | `10.8.0.22/32` | qBittorrent + gluetun + Filebrowser |
 | `storage-kot` | `10.224.20.10` | `10.8.0.23/32` | Samba NAS + Filebrowser |
 
 All deployed VMs use UEFI `systemd-boot`, root label `nixos`, boot label
@@ -267,6 +267,30 @@ qBittorrent is accessible locally on seedbox-kot at `localhost:8080` (via the
 gluetun network namespace). `https://qbit.theau.net` resolves to the Kot public
 IP, where Kot nginx proxies to `seedbox-kot:8080`. There is no VPS or Authelia
 hop; qBittorrent's native WebUI login protects the service.
+
+### Seedbox host WireGuard tunnel
+
+`seedbox-kot` keeps a host-level WireGuard tunnel (`theau-vps`) to the VPS, in
+addition to the AirVPN tunnel used by gluetun:
+
+| Detail | Value |
+|---|---|
+| Interface | `theau-vps` (wg-quick) |
+| Address | `10.8.0.22/32` |
+| Peer | VPS `82.165.20.195:51820` (public key `Yp43qdK8PrYR+SYZ6s9dGsYkbsgLZEk4c6NTVZcETBc=`) |
+| AllowedIPs | `10.8.0.0/24` |
+| Keys | `/var/lib/wireguard/theau-vps/private-key`, `preshared-key` (root-only, outside the Nix store) |
+
+This tunnel carries host administration traffic with the `10.8.0.0/24`
+network; qBittorrent egress still uses gluetun/AirVPN. The keypair and
+preshared key are the `seedbox-kot` peer entry (`10.8.0.22/32`) in the VPS SOPS
+secrets (`hosts/theau-vps/secrets.enc.yaml`). They are provisioned out-of-band
+on the host and never enter the Nix store.
+
+Restored 2026-08-28: the seedbox host config had never declared this
+interface, so the VPS peer `10.8.0.22/32` had no client. Adding the `wg-quick`
+block in `hosts/seedbox-kot/default.nix` and provisioning the key files fixed
+it.
 
 ### Filebrowser on seedbox-kot
 
@@ -524,6 +548,6 @@ verified.
 - Move WireGuard secret material into a SOPS-backed host secret workflow.
 - Configure Authelia OIDC clients for Jellyfin and Jellyseerr if supported by
   the chosen integration path.
-- Deploy `nixos-rebuild` for `seedbox-kot` with current config changes
-  (Filebrowser, nameserver). `jellyfin-kot` deployed 2026-06-13.
+- Last seedbox-kot rebuild: 2026-08-28 (restored host WireGuard tunnel).
+  `jellyfin-kot` deployed 2026-06-13.
 - Remove `storage-kot` Filebrowser instance once `seedbox-kot` Filebrowser is fully adopted.

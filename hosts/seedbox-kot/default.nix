@@ -38,6 +38,20 @@
     ];
   };
 
+  networking.wg-quick.interfaces.theau-vps = {
+    address = [ "10.8.0.22/32" ];
+    privateKeyFile = "/var/lib/wireguard/theau-vps/private-key";
+    peers = [
+      {
+        publicKey = "Yp43qdK8PrYR+SYZ6s9dGsYkbsgLZEk4c6NTVZcETBc=";
+        presharedKeyFile = "/var/lib/wireguard/theau-vps/preshared-key";
+        allowedIPs = [ "10.8.0.0/24" ];
+        endpoint = "82.165.20.195:51820";
+        persistentKeepalive = 21;
+      }
+    ];
+  };
+
   personalInfra.services.seedbox = {
     enable = true;
     dataRoot = "/srv/seedbox";
@@ -71,6 +85,11 @@
   '';
 
   users.users.filebrowser.extraGroups = [ "users" ];
+
+  systemd.tmpfiles.rules = [
+    "d /var/lib/wireguard 0700 root root - -"
+    "d /var/lib/wireguard/theau-vps 0700 root root - -"
+  ];
 
   personalInfra.services.prowlarr.enable = false;
   personalInfra.observability.exporters.enable = false;
