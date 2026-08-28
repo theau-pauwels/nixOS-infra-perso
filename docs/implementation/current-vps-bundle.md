@@ -30,7 +30,7 @@ As of 2026-07-23, `IONOS-VPS2-DEPLOY` is running:
 
 - active generation: `20260723205902`
 - nixpkgs: 2026-06-10 (NixOS 26.11), nginx 1.30.2
-- `theau-net-services` certificate expiry: 2026-07-29
+- `theau-net-services` certificate expiry: 2026-11-26 (13 SANs — `jellyfin.theau.net` and `qbit.theau.net` removed 2026-08-28, now served by Kot-side certificates)
 
 ### Service auth status
 
@@ -364,24 +364,43 @@ Initial issuance is handled manually with `deploy/issue-certificate.sh`, which
 runs certbot through the package symlink inside `/opt/theau-vps/current`.
 
 The `theau.net` service certificate is issued separately with cert name
-`theau-net-services`. Before issuing it, these DNS records must point to
-`82.165.20.195`:
+`theau-net-services`. Every name in it must resolve to `82.165.20.195`,
+otherwise the HTTP-01 challenge for that name fails and the whole cert stops
+renewing (this happened 2026-07-26 → 2026-08-28 when `jellyfin.theau.net` and
+`qbit.theau.net` were repointed to the Kot public IP `193.190.211.21`).
+
+Current SAN list (all point to `82.165.20.195`):
 
 - `authelia.theau.net`
 - `coolify.theau.net`
-- `jellyfin.theau.net`
+- `file.theau.net`
+- `joal.theau.net`
+- `lidarr.theau.net`
+- `music.theau.net`
+- `musicseerr.theau.net`
 - `prowlarr.theau.net`
-- `qbit.theau.net`
+- `radarr.theau.net`
 - `seer.theau.net`
+- `sonarr.theau.net`
 - `users.theau.net`
 - `wg.theau.net`
+
+`jellyfin.theau.net` and `qbit.theau.net` are served by the Kot-side nginx and
+use separate certificates. If a domain leaves the VPS, remove it from the SAN
+list and reissue the same day.
 
 Use:
 
 ```bash
 ./deploy/issue-theau-net-services-certificate.sh
-./deploy/push-generation.sh
 ```
+
+Daily renewal is automatic (`certbot renew` via the timer above). As a
+self-healing backstop, the admin workstation runs
+`deploy/issue-theau-net-services-certificate.sh` every 2 months via cron
+(1st of odd months, 04:00). The script uses `--keep-until-expiring`, so it is
+a no-op while the cert is valid and only reissues when names change or expiry
+is near.
 
 ### LLDAP And Authelia
 
