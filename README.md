@@ -42,6 +42,15 @@ The target architecture is documented in:
 - [`docs/implementation/prowlarr.md`](/home/theau/Documents/vscode/NixOS-migration/docs/implementation/prowlarr.md)
 - [`docs/implementation/coolify-paas.md`](/home/theau/Documents/vscode/NixOS-migration/docs/implementation/coolify-paas.md)
 
+## Arr / Seerr recovery (December 2026)
+
+Radarr and Sonarr currently run on `arr-nix` (`10.224.20.23`, Proxmox VM 2023),
+with an SSH bridge to the VPS loopback ports. See the
+[thin-pool saturation incident and recovery runbook](docs/incident/2026-12-09-seerr-arr-thin-pool-full.md)
+and the [Arr cache maintenance module](hosts/arr-nix/README.md) before changing
+these services or their cache. The older host skeletons below do not describe
+that live Arr deployment. Never remove the persistent rclone cache to free space.
+
 ## Production warning
 
 The current VPS bundle is the legacy production path and must remain working
