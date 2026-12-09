@@ -1,5 +1,10 @@
 # Jellyfin S3 playback cache (2026-12-09)
 
+Follow-up: an explicitly authorized Jellyfin restart at 22:08 retired the old
+readers and activated native HTTP timing. See [playback tracing and current
+optimizations](jellyfin-playback-tracing.md); initial hot-transition details below
+remain historical context.
+
 ## Context and live scope
 
 Jellyfin on `10.224.20.21` serves the existing catalogue from historical paths
@@ -72,19 +77,19 @@ All instances have `--tpslimit-burst=1`. The configured sustained budgets are:
 
 | Client | Movies | Shows | Total requests/s |
 |---|---:|---:|---:|
-| New Jellyfin cached readers, .21 | 1.5 | 1.5 | 3 |
-| Original .21 readers retained for open files | 1 | 1 | 2 |
+| Jellyfin cached readers, .21 (after 22:08 restart) | 2.5 | 2.5 | 5 |
+| Original .21 readers, now stopped and disabled | 0 | 0 | 0 |
 | Arr writers, .23 | 2 | 4 | 6 |
 | Secondary reader, .100 | 0.5 | 0.5 | 1 |
 | **Total** | | | **12** |
 
 These are per-process token buckets, not a centralized rolling-window limiter.
 Do not start extra S3 CLI copies/checks without reserving budget. Bursts from
-separate clients can coincide. The original readers stay alive during this boot;
-no extra budget is assumed merely because they appear idle. Their automatic
-startup is disabled; the compatibility preparation script starts the new readers
-on future boots. After a later idle maintenance/reboot, their reserved 2 req/s
-can be reassigned, but do not increase budgets while both generations can read.
+separate clients can coincide. During the initial hot transition the original readers retained a reserved
+2 req/s and the new readers used 1.5 each. At the authorized 22:08 restart the
+old readers were stopped and disabled, then the cached readers increased to
+2.5 each. Do not start the old readers: their budget is now reassigned. The
+compatibility preparation script starts only cached readers on future boots.
 
 Only the **empty film write cache** was checked and its writer restarted, with
 Radarr stopped during the operation and restarted afterwards. A persistent

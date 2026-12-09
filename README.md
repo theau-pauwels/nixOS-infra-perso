@@ -551,3 +551,7 @@ See [live cache, request budgets and rollback](docs/implementation/jellyfin-s3-p
 The .21 cache uses a dedicated NAS-backed ext4 image; the historical catalogue
 paths remain unchanged. The VPS `jellyfin-import-refresh.timer` follows committed
 Arr imports without a full scan every 30 minutes.
+
+Jellyfin now records [native playback timings and bounded S3/cache traces](docs/implementation/jellyfin-playback-tracing.md)
+under `/var/log/jellyfin-playback/` on .21. The same runbook covers the authorized
+restart, current 12 req/s allocation, Breaking Bad replay findings and rollback.

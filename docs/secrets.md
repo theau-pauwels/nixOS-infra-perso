@@ -154,3 +154,13 @@ file or Nix-store credential is created. Its queue/checkpoints and the original
 library settings backup live in root-only `/var/lib/jellyfin-playback-tuning/`;
 they contain paths and library settings, not copied API tokens. See the
 [Jellyfin cache runbook](implementation/jellyfin-s3-playback-cache.md).
+
+## Jellyfin playback timing logs
+
+`/srv/jellyfin/config/logging.json` globally redacts structured `QueryString` and
+`RequestQueryString` before log sinks. Dedicated timing output records paths,
+request IDs and durations; HTTP headers/bodies and rclone header/auth dumps are
+not enabled. New bounded traces live in `/var/log/jellyfin-playback/` on .21,
+mode 0700, with 0600 files. Media object names and route IDs remain private
+operational data. Existing FFmpeg logs retain their original format. See the
+[tracing runbook](implementation/jellyfin-playback-tracing.md).
