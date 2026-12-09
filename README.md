@@ -544,3 +544,10 @@ Example old-VPS access after cutover:
 ```bash
 ssh root@87.106.38.127
 ```
+
+### Jellyfin S3 playback cache
+
+See [live cache, request budgets and rollback](docs/implementation/jellyfin-s3-playback-cache.md).
+The .21 cache uses a dedicated NAS-backed ext4 image; the historical catalogue
+paths remain unchanged. The VPS `jellyfin-import-refresh.timer` follows committed
+Arr imports without a full scan every 30 minutes.

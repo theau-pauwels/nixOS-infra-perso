@@ -1,0 +1,17 @@
+[Unit]
+Description=Refresh Jellyfin for committed S3 imports from Arr
+Wants=network-online.target
+After=network-online.target seerr.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/jellyfin-playback/refresh-imports.py
+StateDirectory=jellyfin-playback-tuning
+StateDirectoryMode=0700
+UMask=0077
+Nice=10
+TimeoutStartSec=10min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/jellyfin-playback-tuning

@@ -145,3 +145,12 @@ This vault is designed to capture:
 - `~/.config/sops/age/keys.txt`
 - files stored directly under `local-secrets/`
 - an optional ignored `local-secrets/theau-vps-ops.env` file if you decide to keep operational secrets there temporarily
+
+## Jellyfin import refresh runtime access
+
+The root-only VPS `jellyfin-import-refresh.service` reuses Jellyfin and Arr API
+keys from the existing `/var/lib/seerr/settings.json` in memory. No extra secret
+file or Nix-store credential is created. Its queue/checkpoints and the original
+library settings backup live in root-only `/var/lib/jellyfin-playback-tuning/`;
+they contain paths and library settings, not copied API tokens. See the
+[Jellyfin cache runbook](implementation/jellyfin-s3-playback-cache.md).
