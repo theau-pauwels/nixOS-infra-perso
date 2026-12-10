@@ -62,6 +62,9 @@ directives. Ensure `proxyHeaders` is only included once per location block.
 - Config: `/var/lib/seedbox/gluetun/wg0.conf` (local file, chmod 600)
 - qBittorrent: localhost:8080, torrent port 6881
 - `qbit.theau.net`: served directly through Kot nginx; native qBittorrent login
+- `seedbox-vpn-refresh.timer`: stops qBittorrent, refreshes Gluetun, waits for
+  AirVPN egress, and recreates qBittorrent's network namespace at
+  `00:00`, `06:00`, `12:00`, and `18:00`
 
 The deployed service edge behavior was verified from outside the VPS:
 
@@ -75,8 +78,7 @@ The deployed service edge behavior was verified from outside the VPS:
 - `https://jellyfin.theau.net/`: Authelia redirect before Jellyfin on
   `jellyfin-kot`
 - `https://prowlarr.theau.net/`: Authelia redirect before Prowlarr
-- `https://qbit.theau.net/`: Authelia redirect before qBittorrent on
-  `seedbox-kot`
+- `https://qbit.theau.net/`: direct qBittorrent login through Kot nginx
 - `https://seer.theau.net/`: Authelia redirect before Seerr
 - undeclared HTTPS hostnames: default `404`
 

@@ -62,6 +62,54 @@
     };
   };
 
+  systemd.services.seedbox-vpn-refresh = {
+    description = "Refresh AirVPN and qBittorrent network namespace";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    path = [
+      pkgs.coreutils
+      pkgs.podman
+      pkgs.systemd
+    ];
+    unitConfig.ConditionPathExists = "/var/lib/seedbox/gluetun/wg0.conf";
+    serviceConfig = {
+      Type = "oneshot";
+      TimeoutStartSec = "5min";
+    };
+    script = ''
+      systemctl stop podman-seedbox-qbittorrent.service
+      systemctl restart podman-seedbox-gluetun.service
+
+      vpn_ready=0
+      for attempt in $(seq 1 24); do
+        if podman exec seedbox-gluetun \
+          wget -qO- --timeout=5 https://ipinfo.io/ip >/dev/null 2>&1
+        then
+          vpn_ready=1
+          break
+        fi
+        sleep 5
+      done
+
+      systemctl start podman-seedbox-qbittorrent.service
+
+      if [ "$vpn_ready" -ne 1 ]; then
+        echo "AirVPN did not recover before the timeout" >&2
+        exit 1
+      fi
+    '';
+  };
+
+  systemd.timers.seedbox-vpn-refresh = {
+    description = "Refresh AirVPN and qBittorrent every six hours";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "*-*-* 00,06,12,18:00:00";
+      Persistent = true;
+      AccuracySec = "1min";
+    };
+  };
+
   services.rpcbind.enable = false;
 
   services.filebrowser = {

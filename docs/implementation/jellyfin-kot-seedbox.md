@@ -523,6 +523,18 @@ If the WebUI is unavailable, check:
 - local access works: `curl -sI http://127.0.0.1:8080/`
 - Kot nginx can reach `seedbox-kot:8080`
 
+### Scheduled VPN refresh
+
+`seedbox-vpn-refresh.timer` runs every six hours. It stops qBittorrent before
+restarting Gluetun, waits up to two minutes for verified VPN egress, and then
+starts qBittorrent in the refreshed Gluetun network namespace. This limits the
+impact of stale qBittorrent connections after an internal Gluetun VPN restart.
+
+```bash
+systemctl list-timers seedbox-vpn-refresh.timer
+journalctl -u seedbox-vpn-refresh.service
+```
+
 ## Rollback
 
 Rollback before cutover:
