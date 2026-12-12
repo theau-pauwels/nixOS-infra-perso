@@ -555,3 +555,10 @@ Arr imports without a full scan every 30 minutes.
 Jellyfin now records [native playback timings and bounded S3/cache traces](docs/implementation/jellyfin-playback-tracing.md)
 under `/var/log/jellyfin-playback/` on .21. The same runbook covers the authorized
 restart, current 12 req/s allocation, Breaking Bad replay findings and rollback.
+
+### C411 API pacing
+
+The production VPS Prowlarr uses a [shared six-second C411 rate limit](docs/implementation/prowlarr-c411-rate-limit.md),
+with FIFO handling and Retry-After/backoff for Sonarr, Radarr, interactive searches
+and RSS. Source configuration and idempotent deploy/rollback live in
+`hosts/theau-vps/prowlarr-c411/`; the lightweight relay listens only on 127.0.0.1:9697.

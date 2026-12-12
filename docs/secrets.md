@@ -164,3 +164,15 @@ not enabled. New bounded traces live in `/var/log/jellyfin-playback/` on .21,
 mode 0700, with 0600 files. Media object names and route IDs remain private
 operational data. Existing FFmpeg logs retain their original format. See the
 [tracing runbook](implementation/jellyfin-playback-tracing.md).
+
+## C411 shared rate limiter
+
+The custom Cardigann definition and `/etc/theau-vps/c411-rate-limit.json` contain
+no keys. The relay forwards existing Prowlarr keys in memory and never logs URL
+queries or bodies. Its persistent `/var/lib/prowlarr-c411/limiter.json` stores
+only timing and backoff state. Deployment backups under root-only
+`/var/lib/theau-prowlarr-c411/backup-*/` include a database snapshot, config XML
+and indexer JSON with real credentials; files are 0600 and must remain off Git.
+The relay code/config uses the restricted `c411-relay-code` group. See the
+[C411 pacing runbook](implementation/prowlarr-c411-rate-limit.md) for permissions,
+validation and rollback.

@@ -1,11 +1,17 @@
 # Prowlarr C411 Integration
 
+Production C411 now uses the [shared rate-limit runbook](prowlarr-c411-rate-limit.md)
+(2026-12-12): a persistent custom definition with `requestDelay: 6.0`, plus a
+loopback-only relay for FIFO requests, Retry-After and 429 retries. The live
+service remains on the Ubuntu VPS; the NixOS placement described below is a target.
+
 ## Architecture
 
 Prowlarr centralizes torrent indexers for the media request workflow:
 
 ```text
-user -> Jellyseerr -> Prowlarr -> qBittorrent WebUI -> qBittorrent traffic via Gluetun
+Seerr -> Radarr / Sonarr -> Prowlarr -> C411 relay -> C411 API
+Radarr / Sonarr -> qBittorrent WebUI -> torrent traffic via Gluetun
 ```
 
 `modules/services/prowlarr.nix` wraps the NixOS `services.prowlarr` module and
@@ -73,9 +79,11 @@ container namespace in a later hardening pass instead of the native service.
 
 ## C411 Configuration
 
-C411 credentials are not declarative in this repo. Add the C411 indexer through
-the Prowlarr UI after enabling the service. Use placeholders in docs and keep
-real credentials in SOPS or a local password manager.
+C411 credentials remain in the existing Prowlarr runtime settings. Production
+indexer IDs 1, 5 and 6 use the managed `c411-throttled` definition; ID 1 remains
+disabled. Use the rate-limit runbook for changes instead of adding an unmanaged
+stock C411 indexer, which would bypass the shared relay. Keep real credentials
+out of definitions and Git.
 
 Expected runtime secret placeholders:
 
@@ -110,7 +118,9 @@ Do not back up downloaded torrent payloads as part of Prowlarr.
 
 ## Test Procedure
 
-After enabling:
+For the current VPS deployment, use the service and validation commands in the
+[rate-limit runbook](prowlarr-c411-rate-limit.md). For the future native NixOS
+placement, after enabling:
 
 ```bash
 systemctl status prowlarr podman-seedbox-gluetun podman-seedbox-qbittorrent
@@ -119,10 +129,10 @@ curl -fsSI http://127.0.0.1:9696/
 
 From Prowlarr UI:
 
-- add C411 with placeholder-free credentials
+- verify the managed C411 definition and existing credentials; do not add an unmanaged stock C411 entry
 - add qBittorrent download client at `http://127.0.0.1:8080`
 - test the download client connection
-- add Prowlarr as indexer provider to Jellyseerr
+- verify Prowlarr application sync to Radarr/Sonarr and Seerr connections to those apps
 
 Confirm qBittorrent traffic remains behind Gluetun:
 

@@ -1,0 +1,32 @@
+[Unit]
+Description=Shared C411 API pacing and Retry-After handling for Prowlarr
+Wants=network-online.target
+After=network-online.target
+Before=theau-vps-prowlarr.service
+[Service]
+Type=simple
+DynamicUser=yes
+SupplementaryGroups=c411-relay-code
+StateDirectory=prowlarr-c411
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 /usr/local/lib/theau-prowlarr-c411/relay.py --config /etc/theau-vps/c411-rate-limit.json
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+UMask=0077
+LimitCORE=0
+LimitNOFILE=512
+MemoryMax=128M
+TasksMax=96
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+[Install]
+WantedBy=multi-user.target
